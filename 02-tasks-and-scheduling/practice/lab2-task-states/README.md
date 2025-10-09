@@ -470,10 +470,25 @@ void update_state_display(eTaskState current_state)
 ## คำถามสำหรับวิเคราะห์
 
 1. Task อยู่ใน Running state เมื่อไหร่บ้าง?
+ตอบ ตอนทำงานหนักในแต่ละรอบ ("RUNNING: heavy work"; LED2 ติด)
+หลังจาก taskYIELD() กลับมารันอีกครั้ง (Ready -> Running ใน log)
+ทันทีที่ได้ semaphore (Blocked -> Running แล้วมี "short RUNNING then delay(500)")
+หลังตื่นจาก vTaskDelay(...) (ปลดบล็อก → Ready → ได้คิว → Running ตอนเริ่มรอบถัดไป)
+
 2. ความแตกต่างระหว่าง Ready และ Blocked state คืออะไร?
+ตอบ Ready: พร้อมรัน แต่รอคิว/รอ CPU (ในเดโมคือช่วงขึ้น LED_READY และมี taskYIELD() ให้ตัวอื่นแทรก)
+Blocked: รอเงื่อนไขภายนอก เช่น เวลา หรือ semaphore (เห็นจาก "waiting semaphore"/"vTaskDelay(1000ms)"; LED5 ติด)
+
 3. การใช้ vTaskDelay() ทำให้ task อยู่ใน state ใด?
+ตอบ Blocked ทั้งช่วงเวลาที่ดีเลย์ (เห็นชัดใน log: "BLOCKED: vTaskDelay(1000ms)" และ "semaphore -> ... then delay(500)")
+
 4. การ Suspend task ต่างจาก Block อย่างไร?
+ตอบ Suspended: ถูกหยุดด้วยคำสั่ง (vTaskSuspend) ต้อง สั่ง vTaskResume() เท่านั้นถึงกลับมา (ใน log มี === SUSPEND StateDemo === แล้ว Transition: Running -> Suspended และตอนกดอีกครั้ง Suspended -> Ready)
+
+Blocked: จะ ปลดบล็อกเอง เมื่อครบเวลา/ได้เหตุการณ์ (เช่น timeout/ได้ semaphore) โดยไม่ต้องมีคำสั่งพิเศษ
+
 5. Task ที่ถูก Delete จะกลับมาได้หรือไม่?
+ตอบ ไม่กลับมาเองครับพอ vTaskDelete(...) แล้ว task หายไปเลย (ในเดโม: Self-delete -> DELETED แล้วไม่มี log ต่อ) ถ้าจะมีอีกต้อง สร้างใหม่ ด้วย xTaskCreate(...)
 
 ## ผลการทดลองที่คาดหวัง
 
