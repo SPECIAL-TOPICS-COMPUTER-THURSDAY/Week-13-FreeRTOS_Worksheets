@@ -366,10 +366,24 @@ xTaskCreatePinnedToCore(low_priority_task, "LowPrio", 3072, NULL, 1, NULL, 1);  
 ## คำถามสำหรับวิเคราะห์
 
 1. Priority ไหนทำงานมากที่สุด? เพราะอะไร?
+ตอบ High (GPIO16) ทำงานมาก/ถี่ที่สุด เห็นจาก log/ไฟกระพริบถี่สุด และตัวนับ high_task_count มากสุด เพราะ FreeRTOS แบบ preemptive จะให้ งานที่พร้อมรันและมี priority สูงสุด แย่ง CPU ก่อนเสมอ จนกว่างานนั้นจะ vTaskDelay() หรือบล็อกเอง
+
 2. เกิด Priority Inversion หรือไม่? จะแก้ไขได้อย่างไร?
+ตอบ ใน Step3 โหมด flag (ไม่มี mutex) เห็นชัดว่า High พิมพ์ High BLOCKED by Low นาน ในขณะที่ Medium แทรกกิน CPU ⇒ เกิด priority inversion
+แก้โดยสลับเป็น Mutex ที่มี Priority Inheritance (INVERSION_FIXED_WITH_MUTEX = 1): จะเห็น High ได้ resource เร็วขึ้น เพราะ Low ถูก “ยก priority ชั่วคราว” ให้รีบปล่อยทรัพยากร
+
+วิธีแก้หลัก:ใช้ Mutex ที่รองรับ Priority Inheritance (บน FreeRTOS ใช้ xSemaphoreCreateMutex()): เมื่อ High รอ mutex ที่ Low ถืออยู่ ระบบจะ ยก priority ของ Low ชั่วคราวให้ไปปล่อยทรัพยากรเร็วขึ้น
+
 3. Tasks ที่มี priority เดียวกันทำงานอย่างไร?
+ตอบ ใน Step2 งาน [EQ1][EQ2][EQ3] ที่ prio=2 จะ สลับกันแบบ Round-Robin (time slicing) ขณะพร้อมรัน (เห็น log สลับชื่ออย่างสม่ำเสมอ) ถ้าปิด time slicing งานจะสลับเมื่อ yield/block เท่านั้น
+
 4. การเปลี่ยน Priority แบบ dynamic ส่งผลอย่างไร?
+ตอบ ตอน boost งาน Low เป็น prio สูง (เช่น 4) งานนั้นจะได้ CPU แซงระดับล่างทันที → ลด latency ของงานที่ boost แต่ถ้าบูสต์ถี่/นานไปอาจทำให้ งานล่างกว่าเกิด starvation; เมื่อ “restore” กลับ prio เดิม พฤติกรรมก็กลับเหมือนก่อน
+
 5. CPU utilization ของแต่ละ priority เป็นอย่างไร?
+ตอบ  High > Medium > Low เพราะ High preempt งานอื่นได้เสมอ และรอบ delay สั้นกว่า ใน 10 วินาทีตัวนับรอบของ High มากสุด
+— ใน Step2 พื้นที่เวลา ของ prio=2 ถูกแบ่งกันค่อนข้างเท่า ๆ ระหว่าง [EQ1][EQ2][EQ3]
+— ใน Step3 โหมด flag: สัดส่วน CPU ของ Medium จะพุ่งขึ้น (คั่นขวาง) ขณะที่ High รอ resource และ Low แทบไม่ได้วิ่ง → พอเปิด mutex สัดส่วนของ Low จะพุ่งขึ้นช่วงสั้น ๆ (เพราะถูกยก priority ไปปล่อยทรัพยากร) แล้วระบบกลับสมดุลเร็วขึ้น
 
 ## ผลการทดลองที่คาดหวัง
 
