@@ -453,10 +453,29 @@ void dynamic_stack_monitor(TaskHandle_t task_handle, const char* task_name)
 ## คำถามสำหรับวิเคราะห์
 
 1. Task ไหนใช้ stack มากที่สุด? เพราะอะไร?
+ตอบ ตัวที่ใช้สแตกมากที่สุด คือ LightTask เหลือน้อยสุดเพราะ สแตกที่จัดให้ค่อนข้างเล็ก และมี overhead ของ printf/ESP_LOGx() + call stack ของ FreeRTOS/newlib ทำให้ headroom เหลือน้อยกว่าตัวอื่น ส่วน Heavy ไม่กินสแตกมากเพราะเราโยกบัฟเฟอร์ใหญ่ไป heap แล้ว
+
 2. การใช้ heap แทน stack มีข้อดีอย่างไร?
+ตอบ ลดโอกาส stack overflow (สแตกของแต่ละ task เล็กกว่าฮีปมาก)
+จัดการบัฟเฟอร์ใหญ่/ยืดหยุ่นได้ (เลือกขนาด runtime, คืนหน่วยความจำได้)
+ให้สแตกของแต่ละ task เล็กลงได้ → ประหยัด RAM ส่วนสแตกรวม
+
 3. Stack overflow เกิดขึ้นเมื่อไหร่และทำอย่างไรป้องกัน?
+ตอบ เกิดเมื่อ กรอบซ้อนของฟังก์ชัน+ตัวแปรโลคัลรวม > สแตกที่จัดให้ task
+ป้องกัน:ใช้ uxTaskGetStackHighWaterMark() เก็บค่า worst-case แล้ว เผื่อ margin ~20–40%ย้ายบัฟเฟอร์ใหญ่ไป heap / static
+เลี่ยง/จำกัด recursionลด printf/format string หนัก ๆ ใน loop
+เปิดตรวจล้น: CONFIG_FREERTOS_CHECK_STACKOVERFLOW=2 และใช้ Stack Overflow Hook 
+
 4. การตั้งค่า stack size ควรพิจารณาจากอะไร?
+ตอบ รูปแบบงาน (มี printf, เข้าห้องสมุดที่ใช้สแตกเยอะไหม เช่น crypto/JSON)
+ขนาดตัวแปรโลคัล/อาเรย์ที่ใช้งานพร้อมกันมากสุด (worst-case)
+ความลึกของ call stack (รวม callback/hook ที่อาจถูกเรียกซ้อน)
+ผลจริงจาก High-Water Mark ระหว่าง stress test แล้วบวก safety margin
+งานที่ใช้ heap เยอะอาจลดสแตกได้ งานที่โลคัลใหญ่/recursion ต้องเพิ่ม
+
 5. Recursion ส่งผลต่อ stack usage อย่างไร?
+ตอบ  เพิ่มการกินสแตก(ทุกครั้งที่เรียกตัวเองจะจองกรอบสแตกใหม่ + โลคัลอีกชุด) → เสี่ยง overflow 
+แนวทาง: แทนที่ด้วย อัลกอริทึมแบบ iterative, จำกัดความลึกสูงสุด, ย้ายบัฟเฟอร์โลคัลใหญ่ไป heap/static, และตรวจ High-Water Mark ระหว่างทดสอบ
 
 ## ผลการทดลองที่คาดหวัง
 
