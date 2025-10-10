@@ -634,9 +634,31 @@ OFF → SLOW_BLINK → FAST_BLINK → HEARTBEAT → SOS → RAINBOW → (repeat)
 ## 📋 Post-Lab Questions
 
 1. **Watchdog Design**: เหตุใดต้องใช้ separate timer สำหรับ feeding watchdog?
+ตอบ เพราะการ feed watchdog ต้องทำตามรอบเวลาแน่นอนเสมอ เพื่อยืนยันว่า “ระบบยังทำงานอยู่”
+ถ้าใช้ timer ตัวเดียวกับฟังก์ชันหลักแล้วฟังก์ชันนั้นค้าง → watchdog จะไม่ถูก feed และจะไม่รู้ว่าระบบตาย
+ดังนั้นจึงใช้ timer แยก ที่รันอิสระจาก main logic เพื่อให้มั่นใจว่า watchdog ได้รับ feed อย่างสม่ำเสมอ
+
 2. **Pattern Timing**: อธิบายการเลือก Timer Period สำหรับแต่ละ pattern
+ตอบ  SLOW_BLINK → 1000 ms ช้าเพื่อให้เห็นการกระพริบชัด
+FAST_BLINK → 200 ms กระพริบเร็วเพื่อเตือนสถานะ
+HEARTBEAT → 100 ms ต่อจังหวะ ให้รู้สึกเหมือนชีพจร
+SOS → 200/600 ms สอดคล้องรหัสมอร์ส ... --- ...
+RAINBOW → 300 ms เพื่อให้การเปลี่ยนสีลื่นตา
+การเลือกคือเอาอันที่สัมพันธ์กับ การรับรู้ของผู้ใช้ (human perception) และ ความหมายของสถานะระบบ
+
 3. **Sensor Adaptation**: ประโยชน์ของ Adaptive Sampling Rate คืออะไร?
+ตอบ คือการ ปรับความถี่การอ่าน sensor อัตโนมัติ ตามสภาพจริง เช่น
+ถ้าอุณหภูมิสูง → อ่านเร็วขึ้น (500 ms) เพื่อตรวจจับการร้อนผิดปกติเร็ว
+ถ้าปกติ → อ่านทุก 1 s
+ถ้าต่ำ → อ่านช้าลง (2 s) เพื่อประหยัดพลังงาน
+ลดการใช้ CPU และพลังงานเพิ่มความละเอียดข้อมูลเมื่อสภาพเปลี่ยนเร็วทำให้ระบบตอบสนองต่อเหตุการณ์จริงได้ไวโดยไม่สิ้นเปลือง 
+
 4. **System Health**: metrics ใดบ้างที่ควรติดตามในระบบจริง?
+ตอบ Performance	system_uptime, sensor_readings/sec	ความต่อเนื่องของการทำงาน
+ Reliability	watchdog_feeds, watchdog_timeouts	ตรวจจับการแฮงหรือค้าง
+ Resource	free_heap, CPU load	ตรวจจับหน่วยความจำเหลือน้อย
+ Functionality	pattern_changes, sensor_valid_rate	ติดตามการทำงานฟังก์ชันต่าง ๆ
+ Alerts	อุณหภูมิสูง/ต่ำ, loss rate	สัญญาณเตือนระบบผิดปกติ 
 
 ## 🚀 ความท้าทายเพิ่มเติม
 
