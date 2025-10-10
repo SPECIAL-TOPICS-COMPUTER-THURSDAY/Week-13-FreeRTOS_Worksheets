@@ -324,14 +324,24 @@ if (xSemaphoreTake(xBinarySemaphore, pdMS_TO_TICKS(3000)) == pdTRUE) {
 ### ตารางบันทึกผล
 | ทดลอง | Events Sent | Events Received | Timer Events | Button Presses | Efficiency |
 |-------|-------------|-----------------|--------------|----------------|------------|
-| 1 (Normal) | | | | | |
-| 2 (Multiple Give) | | | | | |
-| 3 (Short Timeout) | | | | | |
+| 1 (Normal) | 14| 13|3 |3 | 92.9|
+| 2 (Multiple Give) |95 | 95| 40| 5| 100|
+| 3 (Short Timeout) |18 |18 | 5| 4|100 |
 
 ### คำถามสำหรับการทดลоง
 1. เมื่อ give semaphore หลายครั้งติดต่อกัน จะเกิดอะไรขึ้น?
+ตอบ สำหรับ Binary semaphore จะเก็บสถานะได้แค่ 0/1 
+ครั้งแรก (ตอนค่าเป็น 0) จะรับ ให้เป็น 1
+ครั้งถัดไปขณะที่ค่ายังเป็น 1 จะ ถูกเพิกเฉย และ xSemaphoreGive() จะคืน pdFALSE (ใน log เลยเห็นเตือนเหลือง “already given”).
+ถ้าต้อง “นับหลายเหตุการณ์” จริง ๆ ใช้ Counting semaphore (กำหนด max > 1) หรือ Task Notification แบบนับ จะถูกกว่า/เร็วกว่า
+
 2. ISR สามารถใช้ `xSemaphoreGive` หรือต้องใช้ `xSemaphoreGiveFromISR`?
+ตอบ ใน ISR ต้องใช้ xSemaphoreGiveFromISR() เท่านั้น พร้อมตัวแปร BaseType_t xHigherPriorityTaskWoken และตามด้วย portYIELD_FROM_ISR(xHigherPriorityTaskWoken) ถ้ามี task ที่ priority สูงกว่าถูกปลุก
+เวอร์ชันไม่ใช่ FromISR (เช่น xSemaphoreGive) ใช้ใน task context เท่านั้น
+
 3. Binary Semaphore แตกต่างจาก Queue อย่างไร?
+ตอบ ข้อมูลที่ส่ง: Binary semaphore เป็นสัญญาณ ไม่มี payload ส่วน Queue เก็บ ข้อมูลจริง (คัดลอก struct/ค่า) ทีละรายการ
+การสะสมเหตุการณ์: Binary เก็บได้สูงสุด 1 (ไม่สะสม) แต่ Queue บัฟเฟอร์ได้หลายชิ้นตามความยาวคิว
 
 ## 📋 สรุปผลการทดลอง
 
