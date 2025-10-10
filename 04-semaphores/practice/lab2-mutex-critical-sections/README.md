@@ -383,14 +383,19 @@ xTaskCreate(low_priority_task, "LowPri", 3072, NULL, 5, NULL);   // เพิ่
 ### ตารางผลการทดลอง
 | ทดลอง | Successful | Failed | Corrupted | Success Rate | สังเกต |
 |-------|------------|--------|-----------|-------------|---------|
-| 1 (With Mutex) | | | | | |
-| 2 (No Mutex) | | | | | |
-| 3 (Changed Priority) | | | | | |
+| 1 (With Mutex) |24 |0 | 0| 100|ข้อมูลถูกต้องทุกครั้ง ไม่มี data corruption |
+| 2 (No Mutex) |26 |0 | 0| 100|ไม่มี mutexโอกาสเกิด race แต่ยังไม่ชนกันในรอบนี้ |
+| 3 (Changed Priority) | 35|0 |0 | 100|Low priority (prio 5) ได้ mutex บ่อยกว่า High (prio 2) |
 
 ### คำถามสำหรับการทดลอง
 1. เมื่อไม่ใช้ Mutex จะเกิด data corruption หรือไม่?
+ตอบ หากหลาย task เข้าถึงข้อมูลพร้อมกันโดยไม่ป้องกัน จะเกิดการเขียนทับกัน (race condition) ซึ่งอาจทำให้ข้อมูลเสียหาย แม้บางรอบไม่แสดง error แต่มีความเสี่ยงสูงมากที่จะ corruption เมื่อ timing ชนกัน
+
 2. Priority Inheritance ทำงานอย่างไร?
+ตอบ priority inversion มีการทำงานคือจะยกระดับความสำคัญของ task ที่ถือ mutex ให้เท่ากับ task ที่รออยู่ เพื่อให้ปล่อย mutex ได้เร็ว ลดเวลาบล็อกของงานที่สำคัญกว่า
+
 3. Task priority มีผลต่อการเข้าถึง shared resource อย่างไร?
+ตอบ Task ที่มี priority สูงกว่าจะได้ mutex ก่อน (preemptive scheduling) ทำให้สามารถเข้าถึงทรัพยากรร่วมได้รวดเร็วกว่า ใน Exp3 เมื่อสลับ priority จะเห็นว่า Low priority เข้าถึงได้บ่อยกว่า High priority ตามการตั้งค่าใหม่
 
 ## 📋 สรุปผลการทดลอง
 
