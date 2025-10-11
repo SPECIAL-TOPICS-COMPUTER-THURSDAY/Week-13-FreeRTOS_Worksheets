@@ -673,10 +673,29 @@ Expected Performance:
 ## 📋 Advanced Analysis Questions
 
 1. **Service Task Priority**: ผลกระทบของ Priority ต่อ Timer Accuracy?
+ตอบ Timer ทั้งหมดวิ่งใน “Timer Service Task”; ถ้า priority ต่ำกว่างานหนัก จะโดนแย่ง CPU → jitter/accuracy แย่ลง
+ปรับเพิ่ม priority ของ Timer task และ/หรือเพิ่มความยาวคิวไทเมอร์ (timer queue length)
+ถ้าต้องการละเอียดมาก ให้ใช้ tick 1000 Hz หรือย้ายงานหนักออกจาก callback
+
 2. **Callback Performance**: วิธีการเพิ่มประสิทธิภาพ Callback Functions?
+ตอบ ทำให้สั้น ไม่บล็อก ไม่ malloc/free และหลีกเลี่ยงการล็อก/พิมพ์ log ทุกครั้ง
+ใช้ queue/notification แบบ non-blocking เพื่อส่งงานไป worker task (defer work)
+งานคาบยาว/หนักให้ใช้ task + vTaskDelayUntil() แทน software timer
+
 3. **Memory Management**: กลยุทธ์การจัดการ Memory สำหรับ Dynamic Timers?
+ตอบ ใช้ xTimerCreateStatic() หรือพูล (reuse) แทนสร้าง/ลบถี่ ๆ ลด fragmentation
+เก็บโครงสร้างวิกฤตไว้ใน Internal RAM; เลี่ยง PSRAM สำหรับ path เวลา
+มอนิเตอร์ heap_caps_get_free_size()/largest block และตั้ง low-memory guard
+
 4. **Error Recovery**: วิธีการ Handle Timer System Failures?
+ตอบ เช็กผลลัพธ์ทุก Start/Stop/Reset/Delete; ถ้า fail ให้ retry แบบ backoff และนับสถิติ
+มี circuit-breaker: ถ้า overruns พุ่ง ให้ลดความถี่/หยุด non-critical timers ชั่วคราว
+ทำ self-heal (หยุด heavy → reset metrics → สร้างใหม่) และเปิด watchdog/hooks
+
 5. **Production Deployment**: การปรับแต่งสำหรับ Production Environment?
+ตอบ จูน Timer task priority/stack, timer queue length, และลดระดับ LOG ในโปรดักชัน
+พินงานหนัก/Timer service แยกคอร์ (ESP32 dual-core) และใช้โปรไฟล์ Release
+ส่ง telemetry (utilization/overruns/heap) และมีโหมดลดระดับอัตโนมัติเมื่อเกิน threshold
 
 ## 🚀 ความท้าทายระดับผู้เชี่ยวชาญ
 
