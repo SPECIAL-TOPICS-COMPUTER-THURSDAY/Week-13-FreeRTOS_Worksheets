@@ -849,20 +849,37 @@ void app_main(void) {
 2. ติดตาม smart allocation ใน Serial Monitor
 3. วิเคราะห์การเลือก pool ที่เหมาะสม
 
+ผล LED GPIO2/4/5 กะพริบเมื่อ Small/Medium/Large ถูกเลือกตามขนาดที่ขอ
+ใน Serial จะเห็น “Smart allocation … from <pool>” และกรณีไม่มี SPIRAM จะมีข้อความ fallback ไป INTERNAL DRAM สำหรับ Huge
+สรุปว่าตัวเลือก pool ตรงกับขนาดที่ร้องขอ ลดการใช้ heap ทั่วไปและแจ้งเตือนเมื่อ pool เต็ม
+
 ### ทดลองที่ 2: Performance Comparison
 1. ดู benchmark results เปรียบเทียบ pool vs heap
-2. วิเคราะห์ allocation/deallocation times
-3. สังเกต performance benefits ของ pools
+2. วิเคราะห์ allocation/deaง poolsllocation times
+3. สังเกต performance benefits ขอ
+
+ผล จอง/คืนหน่วยความจำแบบ pool เร็วกว่าและเวลาแปรผันน้อยกว่า heap (μs/alloc ต่ำ-คงที่ โดยเฉพาะขนาดเล็ก 32–512B) → latency และ jitter ลดลง
+กดดัน heap น้อยลง จึงลด fragmentation/การไล่ค้นหา ทำให้ throughput โดยรวมดีขึ้น และระบบตอบสนองนิ่งขึ้นระยะยาว
+ใช้เวลา CPU น้อยลงต่อการ alloc/free → เหลือเวลาประมวลผลงานอื่นมากขึ้น และลดโอกาสเกิด warning เรื่องหน่วยความจำระหว่างโหลดหนัก
 
 ### ทดลองที่ 3: Pool Visualization
 1. ดู usage bar visualization ใน logs
 2. ติดตาม pool utilization patterns
 3. สังเกต peak usage และ fragmentation
 
+ผล จาก usage bar/สถิติ: ตอนเริ่มทุก pool = 0 ใช้งาน ต่อมามีข้อความ “Large pool exhausted! (8/8 blocks used)” → แถบของ Large เต็ม 100%.
+รูปแบบการใช้งาน: ภาระไปตกที่ Large (1KB) เป็นหลัก ขณะที่ Small/Medium/Huge ยังไม่ค่อยถูกใช้
+Peak & fragmentation: Peak ของ Large = 8/8 (100%), ที่เหลือ ~0%; ภายใน “pool” ไม่มี fragmentation (บล็อกคงที่) —  fragmentation จะอยู่ที่ heap มากกว่า 
+
+
 ### ทดลองที่ 4: Corruption Detection
 1. สังเกต LED_POOL_ERROR เมื่อมี corruption
 2. ดู integrity check results
 3. ทดสอب pattern verification
+
+ผล  LED_POOL_ERROR ไม่ติดตลอดช่วงที่บันทึก ไม่มีสัญญาณ corruption ระหว่างทดสอบ
+ Integrity check: ระบบรายงานตรวจบล็อกว่างผ่าน/พูลพร้อมใช้งาน และ “Memory Pool System operational!”
+ Pattern verification: งานทดสอบเริ่มและไม่พบ log ผิดปกติ 
 
 ## 📊 การวิเคราะห์ Pool Performance
 
