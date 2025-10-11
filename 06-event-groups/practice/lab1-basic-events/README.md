@@ -476,12 +476,14 @@ void app_main(void) {
 2. สังเกต LED indicators ที่เปิดตามลำดับ:
    - Network → Sensor → Config → Storage → System Ready
 3. สังเกตข้อความใน Serial Monitor แสดงการรอและการ synchronization
+ผลการทดลอง  ![alt text](result/result-ex1.png)
 
 ### ทดลองที่ 2: Event Conditions Testing
 ใน Serial Monitor จะเห็น:
 - **Phase 1**: รอ Network + Config (ANY condition)
 - **Phase 2**: รอทุก subsystems (ALL condition)
 - **Event Monitor**: แสดงการตรวจสอบ events แบบต่างๆ
+ผลการทดลอง ![alt text](result/result-ex2.png)
 
 ### ทดลองที่ 3: System Resilience
 สังเกตการจำลอง system failures:
@@ -489,6 +491,7 @@ void app_main(void) {
 - Sensor out-of-range conditions  
 - Configuration corruption
 - Storage space warnings
+ผลการทดลอง ![alt text](result/result-ex3.png) ![alt text](result/result-ex4.1.png) ![alt text](result/result-ex4.2.png)
 
 ### ทดลองที่ 4: Timing Analysis
 แก้ไข delay times เพื่อทดสอบ:
@@ -497,7 +500,7 @@ void app_main(void) {
 vTaskDelay(pdMS_TO_TICKS(5000)); // เพิ่มเป็น 5 วินาที
 // สังเกต timeout behaviors
 ```
-
+ผลการทดลอง ![alt text](result/ผลการปรับเวลาlab6การทดลอง4.png)
 ## 📊 การวิเคราะห์ Event Patterns
 
 ### เพิ่ม Event Statistics:

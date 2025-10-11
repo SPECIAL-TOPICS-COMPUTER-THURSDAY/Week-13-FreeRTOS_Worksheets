@@ -649,21 +649,32 @@ void app_main(void) {
 2. ใน Serial Monitor ดู synchronization times
 3. สังเกตการรอคอยของ workers ที่มาถึง barrier เร็วกว่า
 
+ผล LED_BARRIER_SYNC กะพริบทุกครั้งที่ทีม worker มาครบพร้อมกัน ใน Serial ว่าคนที่มาถึงไวต้องยืนรอเป็นพักใหญ่ ๆ ราว 9–9.5 วินาที แล้วค่อย “Barrier passed!” พร้อมกัน ค่าเฉลี่ยรอบหนึ่งอยู่แถว ๆ 9.4 วินาที คือมีตัวช้าคอยลากเวลาให้ทั้งทีมรอ
+
 ### ทดลองที่ 2: Pipeline Processing  
 1. สังเกต LEDs ของแต่ละ stage เปิดตามลำดับ
 2. ติดตาม pipeline data flow ใน Serial Monitor
 3. สังเกต throughput และ processing times
+
+ผล ไฟแต่ละสเตจติดตามลำดับตาม Stage 1 ไปจนจบงานผลคืองานหนึ่งกินเวลาราว 2.9–3.1 วินาที สรุปขึ้นค่าเฉลี่ยประมาณ 3.0 วินาที ได้งานจบ 21 ชิ้นในเวลาแถว ๆ นาทีครึ่ง ถ้าจะให้ไหลกว่านี้ต้องไปลดสเตจที่ช้าที่สุด
 
 ### ทดลองที่ 3: Workflow Management
 1. สังเกต LED_WORKFLOW_ACTIVE เมื่อมี workflow ทำงาน
 2. ติดตาม approval process และ resource availability
 3. สังเกต workflow queuing และ retry mechanisms
 
+ผล ไฟ WORKFLOW_ACTIVE ติดตอนมีงานเข้า แล้วเห็นขั้นตอนขออนุมัติจริง ๆ บางงานต้องรอทรัพยากร พอได้อนุมัติจะพิมพ์ว่า granted ใช้เวลาประมาณวินาทีต้น ๆ ระหว่างรอก็มี retry โผล่มาเป็นช่วง ๆ งานหลายตัวคิวกันตาม priority รู้สึกว่าคอขวดอยู่ที่รออนุมัติกับรอของว่าง
+
+
 ### ทดลองที่ 4: System Performance
 1. ดูสถิติการ synchronization ทุก 15 วินาที
 2. วิเคราะห์ event group states
 3. ติดตาม memory usage และ system health
 
+ผล  ทุกประมาณ 15 วินาทีจะมีสรุปสถิติเด้งขึ้นมา ทั้งจำนวนรอบ barrier จำนวนงาน pipeline/workflow และค่าเฉลี่ยเวลาแต่ละอย่าง ทำให้ง่ายต่อการเทียบก่อน–หลังปรับจูน ค่า heap ว่างอยู่ราว 260 กว่า KB ตลอด ไม่เห็นรูรั่วหรือดรอปหนัก ๆ สถานะบิตของ event group ก็สลับขึ้นลงตามกิจกรรมตรงกับที่ไฟและล็อกแสดงอยู่
+
+ผลการทดลอง ![alt text](<result/Screenshot 2025-10-11 132717.png>) ![alt text](<result/Screenshot 2025-10-11 132737.png>) ![alt text](<result/Screenshot 2025-10-11 132751.png>) ![alt text](<result/Screenshot 2025-10-11 132803.png>)
+ 
 ## 📊 การวิเคราะห์ Synchronization Patterns
 
 ### เพิ่ม Advanced Monitoring:
