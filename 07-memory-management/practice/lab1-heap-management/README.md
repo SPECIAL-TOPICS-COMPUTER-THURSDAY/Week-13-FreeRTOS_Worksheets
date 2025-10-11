@@ -609,20 +609,36 @@ void app_main(void) {
 2. ติดตาม internal RAM vs SPIRAM usage
 3. วิเคราะห์ performance differences
 
+ผล เริ่มรันระบบขึ้นมามีการรายงานว่าใช้เฉพาะ Internal RAM (SPIRAM = 0) ทำให้ไฟ LED_SPIRAM ไม่ติด และไฟ Memory OK ติดตามสถานะว่างของฮีป
+ลูปทดสอบมีการจ่ายหน่วยความจำขนาดเล็กเป็นชุด ๆ 64/128/256/512 ไบต์สลับไปมามีบางครั้งที่ใช้งานใหญ่หลักหมื่นไบต์ ซึ่งผ่านได้ใน Internal RAM
+ภาพรวมเห็น Largest Free Block ยังเหลือก้อนใหญ่หลัก ~155 KB อยู่เสมอ จึงยังไม่ชนข้อจำกัด 
+
 ### ทดลองที่ 2: Memory Monitoring
 1. ดู memory statistics ใน Serial Monitor
 2. ติดตาม allocation/deallocation patterns
 3. สังเกต peak memory usage
+
+ผล หน้าจอ Serial รายงานสถิติทุกช่วงเวลา รวมถึง Total/Current Allocations, Peak Usage และเหตุการณ์เตือนต่าง ๆ อย่างต่อเนื่อง
+จากที่รัน พบ Total Allocations ~53 กับ Deallocations ~51, Peak Usage ราว 120–125 KB, Allocation Failures = 0 แปลว่ายังไม่มีการขอหน่วยความจำล้มเหลว
+Low Memory Events เป็นศูนย์ตลอดการทดสอบ แปลว่าค่า free รวมยังสูงกว่าค่ากำหนดเตือนต่ำเสมอ ไฟเตือนเหลือง/แดงไม่ขึ้น
 
 ### ทดลองที่ 3: Fragmentation Analysis
 1. สังเกต LED_FRAGMENTATION เมื่อมี fragmentation สูง
 2. วิเคราะห์ fragmentation patterns
 3. ดูผลกระทบต่อ largest free block
 
+ผล มีข้อความเตือน “High fragmentation detected!” โผล่เป็นช่วง ๆ ค่าประเมินอยู่แถว ~39–57% ทำให้ไฟ LED_FRAGMENTATION ติดตามรอบที่เจออาการ
+เพราะมาจากการทดลอง “pool” ที่จ่ายหลายขนาดและคืนย้อนลำดับ ทำให้ก้อนว่างแตกย่อยและไม่ต่อเนื่อง
+แม้ Total Free ยังสูง แต่ Largest Free Block จะอยู่แถว ~155 KB และไม่โตกลับง่าย แสดงผลกระทบของการกระจายตัวของส่วนว่างชัดเจน
+
 ### ทดลองที่ 4: Memory Leak Detection
 1. ติดตาม potential memory leaks
 2. สังเกต LED_MEMORY_ERROR เมื่อมี leaks
 3. วิเคราะห์ allocation ages
+
+ผล  ตัวตรวจจับรั่วรายงาน “No memory leaks detected”  ไฟ LED_MEMORY_ERROR ไม่ติด และรายการ Active Allocations แสดงส่วนที่ยังใช้อย่างถูกต้อง
+การจับอายุการจอง (age) ทำให้เห็นช่วงที่อยู่เกิน 30 วินาทีจะถูกตีเป็น “potential leak” ซึ่งจากที่รันทดลอง ส่วนที่ค้างถูกคืนก่อนถึงเส้นตัด
+หลังมีการ free ส่วนใหญ่ จะเห็น Free heap เด้งขึ้นทันทีในรายงานรอบถัดไป สอดคล้องกับพฤติกรรมจ่าย-คืนที่ถูกต้องโดยไม่มีการสูญหายของหน่วยความจำ 
 
 ## 📊 การวิเคราะห์ผลลัพธ์
 
